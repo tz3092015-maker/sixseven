@@ -1,0 +1,202 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PurpleCord</title><style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}body{background:#14111d;color:#f3f0ff;height:100vh;display:flex;justify-content:center;align-items:center}
+.h{display:none!important}.box{background:#1f1b2e;padding:20px;border-radius:12px;width:300px}h2{text-align:center;margin-bottom:10px;color:#a78bfa}
+input{width:100%;padding:8px;margin-bottom:8px;border:1px solid #352f4d;border-radius:8px;background:#14111d;color:#fff}
+button{width:100%;padding:8px;background:#7c3aed;border:none;border-radius:8px;color:#fff;font-weight:bold;cursor:pointer}
+.sw{text-align:center;margin-top:8px;font-size:12px;color:#a59ec4;cursor:pointer}.err{color:#f87171;font-size:12px;margin-bottom:6px;text-align:center}
+.app{display:flex;width:100vw;height:100vh}.side{width:240px;background:#1b1726;border-right:1px solid #2c2640;display:flex;flex-direction:column}
+.uh{padding:9px;background:#14111d;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2c2640}
+.av{width:32px;height:32px;border-radius:50%;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-weight:bold;cursor:pointer;overflow:hidden;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}.out,.cb,.bar button,.fl,.addc{width:auto;padding:5px 8px;font-size:11px}
+.out,.cb.end{background:#ef4444}.cb{background:#10b981}.cb.mute{background:#4b5563}.del{background:#7f1d1d}.addc{background:#352f4d;margin:6px 6px 0}
+.sec{padding:7px 8px 3px;font-size:10px;color:#a59ec4;font-weight:bold}.list{flex:1;padding:6px;overflow-y:auto}
+.ci{padding:7px;border-radius:7px;cursor:pointer;margin-bottom:4px;background:#241f33;font-size:13px;display:flex;align-items:center;gap:7px}
+.ci.act{background:#5b21b6}.ci.vc{border-left:3px solid #10b981}.ci .av{width:22px;height:22px;font-size:10px}.v-users{padding:0 0 4px 16px;font-size:11px;color:#34d399}
+.main{flex:1;display:flex;flex-direction:column}.ch{padding:10px 14px;background:#1f1b2e;border-bottom:1px solid #2c2640;display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+.cbar{background:#2e1065;padding:7px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.msgs{flex:1;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:7px}.mrow{display:flex;align-items:flex-end;gap:6px;max-width:75%}
+.mrow.me{align-self:flex-end;flex-direction:row-reverse}.mrow .av{width:26px;height:26px;font-size:11px;cursor:default}
+.msg{padding:6px 10px;border-radius:9px;background:#241f33;word-break:break-word;font-size:14px}.mrow.me .msg{background:#6d28d9}
+.ma{font-size:10px;color:#c4b5fd;margin-bottom:2px}.msg img{max-width:200px;border-radius:6px;margin-top:4px;display:block}
+.bar{padding:8px;background:#1f1b2e;display:flex;gap:6px;align-items:center}.bar input[type=text]{margin:0;flex:1}.fl{background:#7c3aed;border-radius:8px;cursor:pointer}
+</style></head><body>
+
+<div id="auth" class="box">
+  <h2 id="aT">Вход</h2><div id="aE" class="err"></div>
+  <input id="nI" class="h" placeholder="Никнейм"><input id="eI" type="email" placeholder="Email"><input id="pI" type="password" placeholder="Пароль (от 6 симв.)">
+  <button id="aB" type="button">Войти</button><div class="sw" id="swA">Нет аккаунта? Регистрация</div>
+</div>
+
+<div id="app" class="app h">
+  <div class="side">
+    <div class="uh">
+      <div style="display:flex;align-items:center;gap:7px"><label class="av" id="myAv" title="Сменить фото">U</label><div><div id="uN" style="font-weight:bold;font-size:13px"></div><div style="font-size:10px;color:#34d399">● В сети</div></div></div>
+      <div style="display:flex;gap:4px"><button class="out" id="outB">Выйти</button><button class="out del" id="delB">🗑</button></div>
+    </div>
+    <button class="addc" id="newChBtn">+ Текстовый канал</button>
+    <div class="list" id="cL"></div>
+  </div>
+  <div class="main">
+    <div class="ch"><span id="cT"># общий</span><button id="cBtn" class="cb h">📞 Позвонить</button></div>
+    <div id="cBar" class="cbar h"><span id="cSt">Голосовая связь...</span><div style="display:flex;gap:6px"><button id="mBtn" class="cb mute">🎙 Микрофон</button><button id="hBtn" class="cb end">Отключиться</button></div></div>
+    <div class="msgs" id="mB"></div>
+    <div class="bar"><label class="fl">📎<input type="file" id="iI" accept="image/*" class="h"></label><input id="mI" type="text" placeholder="Сообщение..."><button id="sB">➤</button></div>
+  </div>
+</div><div id="audBox"></div>
+<script>
+const URL = ["https://", "atjyrumcyadtkzyolziq", ".supabase.co"].join("");
+const KEY = "sb_publishable_dNOq4RBQ8ks_hyY5kv7qYA_LfZmIybQ";
+const STUN = { iceServers: [{ urls: ["stun:", "stun.l.", "google.com:19302"].join("") }] };
+
+const $=id=>document.getElementById(id),avH=(s,n)=>s?`<img src="${s}">`:(n||'U')[0].toUpperCase();
+const hdr=()=>{const h={"apikey":KEY,"Content-Type":"application/json"};if(ses?.access_token)h["Authorization"]="Bearer "+ses.access_token;return h};
+let reg=false,ses=JSON.parse(localStorage.getItem('sb_s'))||null,room="general",dm=false,tM=null,tC=null,hM="",lC=0,profs={};
+let extraCh=JSON.parse(localStorage.getItem('pc_extra_ch'))||[],peers={},lS=null,activeCallRoom=null,muted=false,vcMembers={};
+
+$('swA').onclick=()=>{reg=!reg;$('aE').textContent='';$('aT').textContent=reg?'Регистрация':'Вход';$('nI').classList.toggle('h',!reg);$('aB').textContent=reg?'Создать':'Войти';$('swA').textContent=reg?'Есть аккаунт? Войти':'Нет аккаунта? Регистрация'};
+
+$('aB').onclick=async()=>{
+  const email=$('eI').value.trim(),password=$('pI').value.trim(),name=$('nI').value.trim();
+  if(!email||!password)return $('aE').textContent='Заполни почту и пароль';if(reg&&!name)return $('aE').textContent='Введите ник';
+  $('aE').textContent='Загрузка...';
+  try{
+    const r=await fetch(URL+(reg?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:hdr(),body:JSON.stringify(reg?{email,password,data:{name}}:{email,password})}),d=await r.json();
+    if(!r.ok)return $('aE').textContent=d.message||d.msg||d.error_description||'Ошибка';
+    if(!d.access_token)return $('aE').textContent='Отключи Confirm email в Supabase!';
+    ses=d;localStorage.setItem('sb_s',JSON.stringify(ses));start();
+  }catch(e){$('aE').textContent='Ошибка сети'}
+};
+function logout(){leaveVoice(true);clearInterval(tM);clearInterval(tC);localStorage.removeItem('sb_s');ses=null;$('app').classList.add('h');$('auth').classList.remove('h')}
+$('outB').onclick=logout;
+$('delB').onclick=async()=>{if(!confirm('Удалить аккаунт?'))return;const r=await fetch(URL+'/rest/v1/rpc/delete_own_user',{method:'POST',headers:hdr()});if(!r.ok)return alert('Выполни SQL delete_own_user!');logout()};
+
+$('newChBtn').onclick=()=>{
+  const n=prompt('Название канала:');if(!n)return;
+  const id='ch_'+n.trim().toLowerCase().replace(/\s+/g,'_');
+  if(!extraCh.find(c=>c.id===id)){extraCh.push({id,title:'# '+n.trim()});localStorage.setItem('pc_extra_ch',JSON.stringify(extraCh))}
+  openR(id,'# '+n.trim(),false);side();
+};
+
+function onAv(e){
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=ev=>{const i=new Image();i.onload=async()=>{
+    const c=document.createElement('canvas');c.width=128;c.height=128;const s=Math.min(i.width,i.height);
+    c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,128,128);
+    await fetch(`${URL}/rest/v1/profiles?id=eq.${ses.user.id}`,{method:'PATCH',headers:hdr(),body:JSON.stringify({avatar:c.toDataURL('image/jpeg',.8)})});
+    hM="";await side();getM();
+  };i.src=ev.target.result};rd.readAsDataURL(f);e.target.value='';
+}
+
+async function start(){
+  const u=ses.user,name=u.user_metadata?.name||u.email.split('@')[0];
+  $('auth').classList.add('h');$('app').classList.remove('h');$('uN').textContent=name;
+  await fetch(URL+'/rest/v1/profiles',{method:'POST',headers:{...hdr(),"Prefer":"resolution=ignore-duplicates"},body:JSON.stringify({id:u.id,name,email:u.email})});
+  const lr=await fetch(URL+'/rest/v1/calls?select=id&order=id.desc&limit=1',{headers:hdr()});
+  if(lr.ok){const a=await lr.json();if(a[0])lC=a[0].id}
+  await side();openR('general','# общий',false);tC=setInterval(pollC,1500);
+}
+
+async function side(){
+  const r=await fetch(URL+'/rest/v1/profiles?select=*',{headers:hdr()}),us=r.ok?await r.json():[],b=$('cL');
+  profs={};us.forEach(u=>profs[u.id]=u);
+  const me=profs[ses.user.id],nm=me?.name||ses.user.user_metadata?.name||ses.user.email.split('@')[0];
+  $('myAv').innerHTML=avH(me?.avatar,nm)+'<input type="file" id="avF" accept="image/*" class="h">';$('avF').onchange=onAv;
+
+  b.innerHTML='<div class="sec">ТЕКСТОВЫЕ КАНАЛЫ</div>';
+  const add=(id,t,isD,av=null,un='')=>{const d=document.createElement('div');d.className='ci'+(room===id?' act':'');d.innerHTML=(isD?`<div class="av">${avH(av,un)}</div>`:'')+`<span>${t}</span>`;d.onclick=()=>{openR(id,t,isD);side()};b.appendChild(d)};
+  add('general','# общий',false);add('games','# игры',false);extraCh.forEach(c=>add(c.id,c.title,false));
+
+  b.insertAdjacentHTML('beforeend','<div class="sec">ОБЩИЕ АУДИОКАНАЛЫ</div>');
+  [['vc_main','🔊 Основной'],['vc_games','🔊 Игровой']].forEach(([vid,vt])=>{
+    const d=document.createElement('div');d.className='ci vc'+(activeCallRoom===vid?' act':'');d.textContent=vt;d.onclick=()=>joinVoice(vid,vt);b.appendChild(d);
+    const ms=vcMembers[vid]?Array.from(vcMembers[vid]):[];
+    if(ms.length){const s=document.createElement('div');s.className='v-users';s.textContent=ms.map(id=>'• '+(profs[id]?.name||'Участник')).join(', ');b.appendChild(s)}
+  });
+
+  b.insertAdjacentHTML('beforeend','<div class="sec">ЛИЧНЫЕ СООБЩЕНИЯ</div>');
+  us.forEach(u=>{if(u.id!==ses.user.id)add([ses.user.id,u.id].sort().join('_'),u.name,true,u.avatar,u.name)});
+}
+
+async function openR(r,t,isD){room=r;dm=isD;$('cT').textContent=t;hM="";$('cBtn').classList.toggle('h',!isD);clearInterval(tM);await getM();tM=setInterval(getM,2000)}
+
+async function getM(){
+  const r=await fetch(`${URL}/rest/v1/messages?room=eq.${encodeURIComponent(room)}&order=id.asc`,{headers:hdr()});
+  if(!r.ok)return;const l=await r.json(),h=l.length+"_"+(l[l.length-1]?.id||0);
+  if(h===hM)return;hM=h;$('mB').innerHTML='';
+  l.forEach(m=>{
+    const row=document.createElement('div');row.className='mrow'+(m.user_id===ses.user.id?' me':'');
+    row.innerHTML=`<div class="av">${avH(profs[m.user_id]?.avatar,m.author)}</div><div class="msg"><div class="ma">${m.author}</div><div>${m.text||''}</div></div>`;
+    if(m.img){const i=document.createElement('img');i.src=m.img;row.querySelector('.msg').appendChild(i)}
+    $('mB').appendChild(row);
+  });
+  $('mB').scrollTop=$('mB').scrollHeight;
+}
+
+async function send(img=null){
+  const text=$('mI').value.trim();if(!text&&!img)return;$('mI').value='';
+  const u=ses.user,author=profs[u.id]?.name||u.user_metadata?.name||u.email.split('@')[0];
+  const r=await fetch(URL+'/rest/v1/messages',{method:'POST',headers:hdr(),body:JSON.stringify({room,user_id:u.id,author,text,img})});
+  if(!r.ok){const err=await r.json();alert('Ошибка: '+(err.message||r.status))}else getM();
+}
+
+$('sB').onclick=()=>send();$('mI').onkeydown=e=>{if(e.key==='Enter')send()};
+$('iI').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=ev=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=i.width>700?700/i.width:1;c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);send(c.toDataURL('image/jpeg',.75))};i.src=ev.target.result};rd.readAsDataURL(f);e.target.value='';
+};
+
+const sig=(rm,type,data,target=null)=>fetch(URL+'/rest/v1/calls',{method:'POST',headers:hdr(),body:JSON.stringify({room:rm,sender:ses.user.id,target,type,data:JSON.stringify(data)})});
+async function ensureMic(){if(!lS)lS=await navigator.mediaDevices.getUserMedia({audio:true});lS.getAudioTracks().forEach(t=>t.enabled=!muted)}
+
+function mkPeer(rm,pid){
+  if(peers[pid]){peers[pid].close();delete peers[pid]}
+  const pc=new RTCPeerConnection(STUN);lS.getTracks().forEach(t=>pc.addTrack(t,lS));
+  pc.ontrack=e=>{let a=document.getElementById('aud_'+pid);if(!a){a=document.createElement('audio');a.id='aud_'+pid;a.autoplay=true;$('audBox').appendChild(a)}a.srcObject=e.streams[0]};
+  pc.onicecandidate=e=>{if(e.candidate)sig(rm,'ice',e.candidate,pid)};peers[pid]=pc;return pc;
+}
+
+async function joinVoice(vid,vt){
+  if(activeCallRoom===vid)return;leaveVoice(true);
+  try{await ensureMic();activeCallRoom=vid;if(!vcMembers[vid])vcMembers[vid]=new Set();vcMembers[vid].add(ses.user.id);$('cBar').classList.remove('h');$('cSt').textContent='В канале: '+vt;side();await sig(vid,'vc_join',{})}catch(e){alert('Нет микрофона');leaveVoice(false)}
+}
+
+$('cBtn').onclick=async()=>{
+  if(!dm)return;leaveVoice(true);
+  try{await ensureMic();const rm=room;activeCallRoom=rm;$('cBar').classList.remove('h');$('cSt').textContent='Вызов...';const oid=rm.split('_').find(id=>id!==ses.user.id);const pc=mkPeer(rm,oid);const o=await pc.createOffer();await pc.setLocalDescription(o);await sig(rm,'offer',o,oid)}catch(e){alert('Нет микрофона');leaveVoice(false)}
+};
+
+$('mBtn').onclick=()=>{muted=!muted;if(lS)lS.getAudioTracks().forEach(t=>t.enabled=!muted);$('mBtn').textContent=muted?'🔇 Выкл':'🎙 Микрофон';$('mBtn').style.background=muted?'#b91c1c':'#4b5563'};
+$('hBtn').onclick=()=>leaveVoice(true);
+
+function leaveVoice(n){
+  if(n&&activeCallRoom)sig(activeCallRoom,activeCallRoom.startsWith('vc_')?'vc_leave':'bye',{});
+  if(activeCallRoom&&vcMembers[activeCallRoom])vcMembers[activeCallRoom].delete(ses.user.id);
+  Object.values(peers).forEach(p=>p.close());peers={};$('audBox').innerHTML='';
+  if(lS){lS.getTracks().forEach(t=>t.stop());lS=null}
+  activeCallRoom=null;muted=false;$('mBtn').textContent='🎙 Микрофон';$('mBtn').style.background='#4b5563';$('cBar').classList.add('h');side();
+}
+
+async function pollC(){
+  if(!ses)return;const r=await fetch(`${URL}/rest/v1/calls?id=gt.${lC}&order=id.asc`,{headers:hdr()});if(!r.ok)return;
+  for(const row of await r.json()){
+    lC=row.id;if(row.sender===ses.user.id||(row.target&&row.target!==ses.user.id))continue;const p=JSON.parse(row.data);
+    if(row.type==='vc_join'){
+      if(!vcMembers[row.room])vcMembers[row.room]=new Set();vcMembers[row.room].add(row.sender);side();
+      if(activeCallRoom===row.room){await ensureMic();const pc=mkPeer(row.room,row.sender);const o=await pc.createOffer();await pc.setLocalDescription(o);await sig(row.room,'offer',o,row.sender)}
+    }else if(row.type==='vc_leave'){
+      if(vcMembers[row.room])vcMembers[row.room].delete(row.sender);if(peers[row.sender]){peers[row.sender].close();delete peers[row.sender]}const a=document.getElementById('aud_'+row.sender);if(a)a.remove();side();
+    }else if(row.type==='offer'){
+      const isVC=row.room.startsWith('vc_');if((isVC&&activeCallRoom!==row.room)||(!isVC&&!row.room.includes(ses.user.id)))continue;
+      if(!isVC){if(!confirm('Входящий звонок! Принять?')){sig(row.room,'bye',{},row.sender);continue}leaveVoice(true);activeCallRoom=row.room;openR(row.room,'👤 Личный чат',true);$('cBar').classList.remove('h');$('cSt').textContent='Разговор...'}
+      await ensureMic();const pc=mkPeer(row.room,row.sender);await pc.setRemoteDescription(new RTCSessionDescription(p));const a=await pc.createAnswer();await pc.setLocalDescription(a);await sig(row.room,'answer',a,row.sender);
+    }else if(row.type==='answer'&&peers[row.sender]){if(!row.room.startsWith('vc_'))$('cSt').textContent='Разговор...';await peers[row.sender].setRemoteDescription(new RTCSessionDescription(p))}
+    else if(row.type==='ice'&&peers[row.sender])await peers[row.sender].addIceCandidate(new RTCIceCandidate(p));
+    else if(row.type==='bye'&&activeCallRoom===row.room)leaveVoice(false);
+  }
+}
+if(ses?.access_token)start();
+</script></body></html>
+
+
+
+
